@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A 3D browser train driving game on Delhi Metro lines. Pick a line, drive station to station, brake to the stop mark, open doors and board passengers, with several camera views and braking warnings. Also known as a metro simulator. Unofficial fan game.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-*{box-sizing:content-box}body{margin:0}[hidden]{display:none!important}
+body{margin:0}[hidden]{display:none!important}
 /* layout: full-screen 3D canvas, HUD pinned to edges, line picker overlay */
 :root{color-scheme:dark;--bg:#0b1220;--panel:#111b2ee6;--edge:#2a3a56;--fg:#eef3fb;--mute:#94a6c4;--line:#e4202e;--ok:#38d17a;--warn:#ffb020;--bad:#ff4d4f;--head:'Barlow Semi Condensed',system-ui,sans-serif;--body:'Barlow',system-ui,sans-serif}
 html,body{height:100%}
@@ -60,6 +60,51 @@ p{color:var(--mute);line-height:1.5;margin:6px 0}
 .row select{max-width:100%}
 #go{background:#eef3fb;color:#0b1220;font-size:20px;padding:12px 28px}
 kbd{background:#1a2740;border:1px solid var(--edge);border-radius:4px;padding:0 6px}
+
+#tick{position:absolute;left:50%;transform:translateX(-50%);bottom:232px;width:max-content;max-width:calc(100% - 32px);text-align:center;background:#050505e0;border:1px solid var(--edge);border-radius:6px;padding:6px 14px;color:#ffb000;font:600 15px var(--head);pointer-events:none}
+#tick span{display:block}
+#warn{top:12px;max-width:calc(100% - 640px);min-width:200px}
+#elev{position:absolute;left:8px;top:80px;width:min(300px,calc(100% - 140px));padding:4px 8px;pointer-events:none}
+#elev b{font:700 13px var(--head)}#prof{width:100%;height:auto;display:block}
+@media (max-width:900px){#warn{top:150px;max-width:calc(100% - 32px)}#elev{top:200px;width:220px}}
+@media (max-width:620px){#elev{top:132px}#warn{top:226px;left:8px;transform:none;max-width:calc(100% - 120px)}#tick{bottom:262px}}
+/* intro */
+#intro{position:absolute;inset:0;z-index:9;background:linear-gradient(#060b1c,#1b2a55 62%,#f08a4b);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;cursor:pointer}
+#intro h1{font-size:clamp(40px,11vw,96px);margin:0;letter-spacing:.02em;animation:rise .9s .3s both;text-shadow:0 6px 30px #000a}
+#intro h2{font:600 clamp(18px,4vw,30px) var(--head);margin:4px 0 0;color:#ffd23f;animation:rise .9s .8s both}
+#intro svg{position:absolute;bottom:0;left:0;width:100%;height:34%}
+#itrain{animation:roll 3.6s cubic-bezier(.15,.7,.25,1) .4s both}
+#load{width:min(360px,70vw);margin-top:26px;display:flex;justify-content:space-between;position:relative;z-index:1}
+#load i{width:16px;height:16px;border-radius:50%;border:3px solid var(--c);animation:lit .25s both;animation-delay:var(--d)}
+#enter{margin-top:22px;z-index:1;font-size:20px;padding:12px 34px;background:#ffd23f;color:#111;border:0;animation:rise .4s 3.6s both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}
+@keyframes roll{from{transform:translateX(-900px)}to{transform:translateX(150px)}}
+@keyframes lit{to{background:var(--c)}}
+@media (prefers-reduced-motion:reduce){#intro *{animation-duration:.01s!important;animation-delay:0s!important}}
+/* picker */
+#menu{background:radial-gradient(120% 70% at 50% 0,#1d2c4e,#0a1020)}
+#menu .in{max-width:900px;padding-bottom:0}
+h3{font:700 15px var(--head);margin:18px 0 8px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+#lines{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+#lines button{border-radius:30px;border:2px solid var(--c);background:transparent;padding:8px 14px;display:flex;align-items:center;gap:8px;transition:transform .15s,background .15s}
+#lines button:hover{transform:translateY(-2px)}
+#lines button i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+#lines button[aria-pressed=true]{background:var(--c);color:#fff;text-shadow:0 1px 3px #000c;outline:0}
+#card{margin-top:12px;padding:12px}
+#cardhead{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+#cardhead b{font:700 22px var(--head)}
+#cardhead small{display:block;color:var(--mute)}
+#map{overflow-x:auto;margin-top:8px}
+#map svg{display:block}
+#map g{cursor:pointer}#map g:focus-visible circle{stroke:#ffb020;stroke-width:5}
+#map g:hover text{fill:#ffd23f}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;border-radius:0;background:#141f36;padding:10px 6px}
+.seg button[aria-pressed=true]{background:#eef3fb;color:#0b1220}
+.opts label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+#gobar{position:sticky;bottom:0;padding-block:14px;background:linear-gradient(#0a102000,#0a1020 35%)}
+#go{width:100%}
 </style>
 </head>
 <body>
@@ -80,40 +125,78 @@ kbd{background:#1a2740;border:1px solid var(--edge);border-radius:4px;padding:0 
  </div>
  <div id="ctl"><button id="up">Power +</button><button id="dn">Brake +</button><button id="coast">Coast</button><button id="em">Emergency</button></div>
 </div>
-<div id="menu"><div class="in">
- <h1>Delhi Metro Loco Pilot</h1>
- <p>Drive the train, stop on the mark, hold for passengers and leave on a green signal. An unofficial fan game.</p>
+<div id="elev" class="panel"><b id="ramp">Elevated</b><canvas id="prof" width="720" height="130"></canvas></div>
+<div id="tick" hidden><span id="tickhi" lang="hi"></span><span id="ticken"></span></div>
+<div id="menu" hidden><div class="in">
+ <h1>Pick your line</h1>
+ <p>Tap a line, then tap any station on the map to start there.</p>
  <div id="lines"></div>
- <div class="row">
-  <label>Start from<select id="start"></select></label>
-  <label>Direction<select id="dir"></select></label>
-  <label>Braking protection<select id="atp"><option value="1">On (stops you overshooting)</option><option value="0">Off (all on you)</option></select></label>
-  <label>Sky<select id="sky"><option value="day">Day</option><option value="eve">Evening</option><option value="night">Night</option></select></label>
-  <button id="go">Start driving</button>
+ <div id="card" class="panel">
+  <div id="cardhead"><div><b id="cname"></b><small id="cinfo"></small></div><button id="flip">⇄ Change direction</button></div>
+  <div id="map"></div>
  </div>
- <p><kbd>↑</kbd>/<kbd>W</kbd> power · <kbd>↓</kbd>/<kbd>S</kbd> brake · <kbd>N</kbd> coast · <kbd>Space</kbd> emergency · <kbd>D</kbd> doors · <kbd>R</kbd> reverse · <kbd>C</kbd> camera · <kbd>H</kbd> horn. On a phone use the buttons. Drag the view to look around.</p>
- <p>Distances between stations are shortened for play. Golden Line and other sections not yet open to passengers are left out.</p>
+ <h3>Settings</h3>
+ <div class="opts" id="opts"></div>
+ <p><button id="test">▶ Test announcement</button> <span id="vnote"></span></p>
+ <p>Keys: <kbd>↑</kbd> power · <kbd>↓</kbd> brake · <kbd>Space</kbd> emergency · <kbd>D</kbd> doors · <kbd>C</kbd> camera · <kbd>H</kbd> horn · <kbd>R</kbd> reverse. Unofficial fan game, not connected to DMRC.</p>
+ <div id="gobar"><button id="go">Start driving</button></div>
 </div></div>
+<div id="intro"><h1>DELHI METRO</h1><h2>दिल्ली मेट्रो · LOCO PILOT</h2><div id="load"></div><button id="enter">Enter station ▶</button>
+<svg viewBox="0 0 900 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path fill="#0a1022" d="M0 220V110h50V70h40v60h35V40h55v80h40V90h45v40h60V55h38v75h52V80h60v50h45V35h50v95h55V75h48v55h62V60h45v70h50V95h70v125z"/>
+<g id="itrain"><g transform="translate(120 112)"><path fill="#d8dee6" d="M0 0H480Q520 4 532 42V54H0Z"/><path fill="#ffd23f" d="M0 34H529v8H0z"/><path fill="#173253" d="M486 7q26 3 36 25h-36zM20 9h60v20H20zM100 9h60v20h-60zM185 9h60v20h-60zM265 9h60v20h-60zM345 9h60v20h-60zM420 9h50v20h-50z"/><circle cx="522" cy="47" r="4" fill="#fff6c8"/></g></g>
+<path fill="#3a4257" d="M0 166h900v16H0zM70 182h22v38H70zM300 182h22v38h-22zM530 182h22v38h-22zM760 182h22v38h-22z"/></svg></div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-/* u = underground station names; x = interchange names */
-const S=t=>t.split('|');
-const LINES=[
-{id:'red',name:'Red Line',c:'#e4202e',u:'',st:S("Shaheed Sthal (New Bus Adda)|Hindon River|Arthala|Mohan Nagar|Shyam Park|Major Mohit Sharma Rajendra Nagar|Raj Bagh|Shaheed Nagar|Dilshad Garden|Jhilmil|Mansarovar Park|Shahdara|Welcome|Seelampur|Shastri Park|Kashmere Gate|Tis Hazari|Pul Bangash|Pratap Nagar|Shastri Nagar|Inderlok|Kanhaiya Nagar|Keshav Puram|Netaji Subhash Place|Kohat Enclave|Madhuban Chowk|Rohini East|Rohini West|Rithala")},
-{id:'yellow',name:'Yellow Line',c:'#ffcb05',u:'Vishwavidyalaya|Vidhan Sabha|Civil Lines|Kashmere Gate|Chandni Chowk|Chawri Bazar|New Delhi|Rajiv Chowk|Patel Chowk|Central Secretariat|Udyog Bhawan|Lok Kalyan Marg|Jor Bagh|Dilli Haat - INA|AIIMS|Green Park|Hauz Khas|Malviya Nagar|Saket',st:S("Samaypur Badli|Rohini Sector 18, 19|Haiderpur Badli Mor|Jahangirpuri|Adarsh Nagar|Azadpur|Model Town|GTB Nagar|Vishwavidyalaya|Vidhan Sabha|Civil Lines|Kashmere Gate|Chandni Chowk|Chawri Bazar|New Delhi|Rajiv Chowk|Patel Chowk|Central Secretariat|Udyog Bhawan|Lok Kalyan Marg|Jor Bagh|Dilli Haat - INA|AIIMS|Green Park|Hauz Khas|Malviya Nagar|Saket|Qutab Minar|Chhatarpur|Sultanpur|Ghitorni|Arjan Garh|Guru Dronacharya|Sikanderpur|MG Road|IFFCO Chowk|Millennium City Centre Gurugram")},
-{id:'blue',name:'Blue Line',c:'#1976d2',u:'Barakhamba Road|Mandi House|Rajiv Chowk|Dwarka Sector 21',st:S("Dwarka Sector 21|Dwarka Sector 8|Dwarka Sector 9|Dwarka Sector 10|Dwarka Sector 11|Dwarka Sector 12|Dwarka Sector 13|Dwarka Sector 14|Dwarka|Dwarka Mor|Nawada|Uttam Nagar West|Uttam Nagar East|Janakpuri West|Janakpuri East|Tilak Nagar|Subhash Nagar|Tagore Garden|Rajouri Garden|Ramesh Nagar|Moti Nagar|Kirti Nagar|Shadipur|Patel Nagar|Rajendra Place|Karol Bagh|Jhandewalan|RK Ashram Marg|Rajiv Chowk|Barakhamba Road|Mandi House|Supreme Court|Indraprastha|Yamuna Bank|Akshardham|Mayur Vihar - I|Mayur Vihar Extension|New Ashok Nagar|Noida Sector 15|Noida Sector 16|Noida Sector 18|Botanical Garden|Golf Course|Noida City Centre|Noida Sector 34|Noida Sector 52|Noida Sector 61|Noida Sector 59|Noida Sector 62|Noida Electronic City")},
-{id:'blueb',name:'Blue Line (Vaishali)',c:'#4aa3f0',u:'',st:S("Yamuna Bank|Laxmi Nagar|Nirman Vihar|Preet Vihar|Karkarduma|Anand Vihar ISBT|Kaushambi|Vaishali")},
-{id:'green',name:'Green Line',c:'#2ea24b',u:'',st:S("Inderlok|Ashok Park Main|Punjabi Bagh|Shivaji Park|Madipur|Paschim Vihar East|Paschim Vihar West|Peeragarhi|Udyog Nagar|Maharaja Surajmal Stadium|Nangloi|Nangloi Railway Station|Rajdhani Park|Mundka|Mundka Industrial Area|Ghevra|Tikri Kalan|Tikri Border|Pandit Shree Ram Sharma|Bahadurgarh City|Brigadier Hoshiar Singh")},
-{id:'greenb',name:'Green Line (Kirti Nagar)',c:'#6cc46f',u:'',st:S("Kirti Nagar|Satguru Ram Singh Marg|Ashok Park Main")},
-{id:'violet',name:'Violet Line',c:'#8e44ad',u:'Kashmere Gate|Lal Quila|Jama Masjid|Delhi Gate|ITO|Mandi House|Janpath|Central Secretariat|Khan Market',st:S("Kashmere Gate|Lal Quila|Jama Masjid|Delhi Gate|ITO|Mandi House|Janpath|Central Secretariat|Khan Market|JLN Stadium|Jangpura|Lajpat Nagar|Moolchand|Kailash Colony|Nehru Place|Kalkaji Mandir|Govind Puri|Harkesh Nagar Okhla|Jasola Apollo|Sarita Vihar|Mohan Estate|Tughlakabad|Badarpur Border|Sarai|NHPC Chowk|Mewla Maharajpur|Sector 28 Faridabad|Badkhal Mor|Old Faridabad|Neelam Chowk Ajronda|Bata Chowk|Escorts Mujesar|Sant Surdas (Sihi)|Raja Nahar Singh")},
-{id:'pink',name:'Pink Line (Ring)',c:'#f06ea9',u:'Sarojini Nagar|Dilli Haat - INA|South Extension|Lajpat Nagar',skip:'Soorghat',st:S("Majlis Park|Azadpur|Shalimar Bagh|Netaji Subhash Place|Shakurpur|Punjabi Bagh West|ESI Hospital|Rajouri Garden|Mayapuri|Naraina Vihar|Delhi Cantt|Durgabai Deshmukh South Campus|Sir M. Vishweshwaraiah Moti Bagh|Bhikaji Cama Place|Sarojini Nagar|Dilli Haat - INA|South Extension|Lajpat Nagar|Vinobapuri|Ashram|Sarai Kale Khan - Nizamuddin|Mayur Vihar - I|Mayur Vihar Pocket I|Trilokpuri - Sanjay Lake|East Vinod Nagar|Mandawali - West Vinod Nagar|IP Extension|Anand Vihar ISBT|Karkarduma|Karkarduma Court|Krishna Nagar|East Azad Nagar|Welcome|Jaffrabad|Maujpur - Babarpur|Yamuna Vihar|Bhajanpura|Khajuri Khas|Nanaksar - Sonia Vihar|Soorghat|Jagatpur - Wazirabad|Jharoda Majra|Burari|Majlis Park")},
-{id:'pinkb',name:'Pink Line (Shiv Vihar)',c:'#f59ac4',u:'',st:S("Maujpur - Babarpur|Gokulpuri|Johri Enclave|Shiv Vihar")},
-{id:'magenta',name:'Magenta Line (South)',c:'#c2185b',u:'Krishna Park Extension|Janakpuri West|Dabri Mor - Janakpuri South|Dashrathpuri|Palam|Terminal 1 - IGI Airport|Vasant Vihar|Munirka|RK Puram|IIT|Hauz Khas|Panchsheel Park|Chirag Delhi|Greater Kailash|Nehru Enclave|Kalkaji Mandir',st:S("Krishna Park Extension|Janakpuri West|Dabri Mor - Janakpuri South|Dashrathpuri|Palam|Sadar Bazaar Cantonment|Terminal 1 - IGI Airport|Shankar Vihar|Vasant Vihar|Munirka|RK Puram|IIT|Hauz Khas|Panchsheel Park|Chirag Delhi|Greater Kailash|Nehru Enclave|Kalkaji Mandir|Okhla NSIC|Sukhdev Vihar|Jamia Millia Islamia|Okhla Vihar|Jasola Vihar Shaheen Bagh|Kalindi Kunj|Okhla Bird Sanctuary|Botanical Garden")},
-{id:'magentan',name:'Magenta Line (North)',c:'#e0488a',u:'',st:S("Majlis Park|Bhalaswa|Haiderpur Badli Mor|Haiderpur Village|Uttari Pitampura - Prashant Vihar|Madhuban Chowk|Deepali Chowk")},
-{id:'air',name:'Airport Express',c:'#ff7a1a',top:120,gap:1500,u:'New Delhi|Shivaji Stadium|Delhi Aerocity|IGI Airport|Dwarka Sector 21|Yashobhoomi Dwarka Sector 25',st:S("New Delhi|Shivaji Stadium|Dhaula Kuan|Delhi Aerocity|IGI Airport|Dwarka Sector 21|Yashobhoomi Dwarka Sector 25")},
-{id:'grey',name:'Grey Line',c:'#9aa0a6',u:'Najafgarh|Dhansa Bus Stand',st:S("Dwarka|Nangli|Najafgarh|Dhansa Bus Stand")}
-];
+const LINES=[];const HI={};
+LINES.push({id:'red',name:'Red Line',c:'#e4202e',lv:'EEEEEEEEEEEGGGGEEEEEEEEEEEEEE',st:["Shaheed Sthal (New Bus Adda)", "Hindon River", "Arthala", "Mohan Nagar", "Shyam Park", "Major Mohit Sharma Rajendra Nagar", "Raj Bagh", "Shaheed Nagar", "Dilshad Garden", "Jhilmil", "Mansarovar Park", "Shahdara", "Welcome", "Seelampur", "Shastri Park", "Kashmere Gate", "Tis Hazari", "Pul Bangash", "Pratap Nagar", "Shastri Nagar", "Inderlok", "Kanhaiya Nagar", "Keshav Puram", "Netaji Subhash Place", "Kohat Enclave", "Madhuban Chowk", "Rohini", "Dr. Baba Saheb Ambedkar Hospital", "Rithala"]});Object.assign(HI,{"Shaheed Sthal (New Bus Adda)": "शहीद स्थल (न्यू बस अड्डा)", "Hindon River": "हिंडन रिवर", "Arthala": "अर्थला", "Mohan Nagar": "मोहन नगर", "Shyam Park": "श्याम पार्क", "Major Mohit Sharma Rajendra Nagar": "मेजर मोहित शर्मा राजेन्द्र नगर", "Raj Bagh": "राज बाग़", "Shaheed Nagar": "शहीद नगर", "Dilshad Garden": "दिलशाद गार्डन", "Jhilmil": "झिलमिल", "Mansarovar Park": "मानसरोवर पार्क", "Shahdara": "शाहदरा", "Welcome": "वेलकम", "Seelampur": "सीलमपुर", "Shastri Park": "शास्त्री पार्क", "Kashmere Gate": "कश्मीरी गेट", "Tis Hazari": "तीस हज़ारी", "Pul Bangash": "पुल बंगश", "Pratap Nagar": "प्रताप नगर", "Shastri Nagar": "शास्त्री नगर", "Inderlok": "इंद्रलोक", "Kanhaiya Nagar": "कन्हैया नगर", "Keshav Puram": "केशव पुरम", "Netaji Subhash Place": "नेताजी सुभाष प्लेस", "Kohat Enclave": "कोहाट एन्क्लेव", "Madhuban Chowk": "मधुबन चौक", "Rohini": "रोहिणी", "Dr. Baba Saheb Ambedkar Hospital": "डॉ. बाबा साहेब अम्बेडकर अस्पताल", "Rithala": "रिठाला"});
+LINES.push({id:'yellow',name:'Yellow Line',c:'#ffcb05',lv:'EEEEEEEUUUUUUUUUUUUUUUUUUUUEEEEEEEEEE',st:["Samaypur Badli", "Rohini Sector 18, 19", "Haiderpur Badli Mor", "Jahangirpuri", "Adarsh Nagar", "Azadpur", "Model Town", "Guru Tegh Bahadur Nagar", "Vishwavidyalaya", "Vidhan Sabha", "Civil Lines", "Kashmere Gate", "Chandni Chowk", "Chawri Bazar", "New Delhi", "Rajiv Chowk", "Patel Chowk", "Central Secretariat", "Seva Teerth", "Lok Kalyan Marg", "Jor Bagh", "Dilli Haat - INA", "AIIMS", "Green Park", "Hauz Khas", "Malviya Nagar", "Saket", "Qutab Minar", "Chhatarpur", "Sultanpur", "Ghitorni", "Arjan Garh", "Guru Dronacharya", "Sikanderpur", "MG Road", "IFFCO Chowk", "Millennium City Centre Gurugram"]});Object.assign(HI,{"Samaypur Badli": "समयपुर बादली", "Rohini Sector 18, 19": "रोहिणी सेक्टर 18, 19", "Haiderpur Badli Mor": "हैदरपुर बादली मोड़", "Jahangirpuri": "जहांगीरपुरी", "Adarsh Nagar": "आदर्श नगर", "Azadpur": "आज़ादपुर", "Model Town": "मॉडल टाउन", "Guru Tegh Bahadur Nagar": "गुरु तेग बहादुर नगर", "Vishwavidyalaya": "विश्वविद्यालय", "Vidhan Sabha": "विधान सभा", "Civil Lines": "सिविल लाइन्स", "Kashmere Gate": "कश्मीरी गेट", "Chandni Chowk": "चाँदनी चौक", "Chawri Bazar": "चावड़ी बाज़ार", "New Delhi": "नई दिल्ली", "Rajiv Chowk": "राजीव चौक", "Patel Chowk": "पटेल चौक", "Central Secretariat": "केन्द्रीय सचिवालय", "Seva Teerth": "सेवा तीर्थ", "Lok Kalyan Marg": "लोक कल्याण मार्ग", "Jor Bagh": "जोर बाग़", "Dilli Haat - INA": "दिल्ली हाट - आईएनए", "AIIMS": "एम्स", "Green Park": "ग्रीन पार्क", "Hauz Khas": "हौज़ ख़ास", "Malviya Nagar": "मालवीय नगर", "Saket": "साकेत", "Qutab Minar": "क़ुतुब मीनार", "Chhatarpur": "छत्तरपुर", "Sultanpur": "सुल्तानपुर", "Ghitorni": "घिटोरनी", "Arjan Garh": "अरजन गढ़", "Guru Dronacharya": "गुरु द्रोणाचार्य", "Sikanderpur": "सिकन्दरपुर", "MG Road": "एम जी रोड", "IFFCO Chowk": "इफको चौक", "Millennium City Centre Gurugram": "मिलेनियम सिटी सेंटर गुरुग्राम"});
+LINES.push({id:'blue',name:'Blue Line',c:'#1976d2',lv:'UEEEEEEEEEEEEEEEEEEEEEEEEEEEUUUEEGEEEEEEEEEEEEEEEE',st:["Dwarka Sector 21", "Dwarka Sector 8", "Dwarka Sector 9", "Dwarka Sector 10", "Dwarka Sector 11", "Dwarka Sector 12", "Dwarka Sector 13", "Dwarka Sector 14", "Dwarka - Kakrola", "Dwarka Mor", "Nawada", "Uttam Nagar West", "Uttam Nagar East", "Janakpuri West", "Janakpuri East", "Tilak Nagar", "Subhash Nagar", "Tagore Garden", "Rajouri Garden", "Ramesh Nagar", "Moti Nagar", "Kirti Nagar", "Shadipur", "Patel Nagar", "Rajendra Place", "Karol Bagh", "Jhandewalan", "RK Ashram Marg", "Rajiv Chowk", "Barakhamba Road", "Mandi House", "Supreme Court", "Indraprastha", "Yamuna Bank", "Akshardham", "Mayur Vihar - I", "Mayur Vihar Extension", "New Ashok Nagar", "Noida Sector 15", "Noida Sector 16", "Noida Sector 18", "Botanical Garden", "Golf Course", "Noida City Centre", "Noida Sector 34", "Noida Sector 52", "Noida Sector 61", "Noida Sector 59", "Noida Sector 62", "Noida Electronic City"]});Object.assign(HI,{"Dwarka Sector 21": "द्वारका सेक्टर 21", "Dwarka Sector 8": "द्वारका सेक्टर 8", "Dwarka Sector 9": "द्वारका सेक्टर 9", "Dwarka Sector 10": "द्वारका सेक्टर 10", "Dwarka Sector 11": "द्वारका सेक्टर 11", "Dwarka Sector 12": "द्वारका सेक्टर 12", "Dwarka Sector 13": "द्वारका सेक्टर 13", "Dwarka Sector 14": "द्वारका सेक्टर 14", "Dwarka - Kakrola": "द्वारका-ककरोला", "Dwarka Mor": "द्वारका मोड़", "Nawada": "नवादा", "Uttam Nagar West": "उत्तम नगर पश्चिम", "Uttam Nagar East": "उत्तम नगर पूर्व", "Janakpuri West": "जनकपुरी पश्चिम", "Janakpuri East": "जनकपुरी पूर्व", "Tilak Nagar": "तिलक नगर", "Subhash Nagar": "सुभाष नगर", "Tagore Garden": "टैगोर गार्डन", "Rajouri Garden": "राजौरी गार्डन", "Ramesh Nagar": "रमेश नगर", "Moti Nagar": "मोती नगर", "Kirti Nagar": "कीर्ति नगर", "Shadipur": "शादीपुर", "Patel Nagar": "पटेल नगर", "Rajendra Place": "राजेंद्र प्लेस", "Karol Bagh": "क़रोल बाग़", "Jhandewalan": "झंडेवालान", "RK Ashram Marg": "रामकृष्ण आश्रम मार्ग", "Rajiv Chowk": "राजीव चौक", "Barakhamba Road": "बाराखम्बा रोड", "Mandi House": "मण्डी हाउस", "Supreme Court": "सुप्रीम कोर्ट", "Indraprastha": "इंद्रप्रस्थ", "Yamuna Bank": "यमुना बैंक", "Akshardham": "अक्षरधाम", "Mayur Vihar - I": "मयूर विहार-I", "Mayur Vihar Extension": "मयूर विहार एक्सटेंशन", "New Ashok Nagar": "न्यू अशोक नगर", "Noida Sector 15": "नोएडा सेक्टर 15", "Noida Sector 16": "नोएडा सेक्टर 16", "Noida Sector 18": "नोएडा सेक्टर 18", "Botanical Garden": "बॉटेनिकल गार्डन", "Golf Course": "गोल्फ़ कोर्स", "Noida City Centre": "नोएडा सिटी सेंटर", "Noida Sector 34": "नोएडा सेक्टर 34", "Noida Sector 52": "नोएडा सेक्टर 52", "Noida Sector 61": "नोएडा सेक्टर 61", "Noida Sector 59": "नोएडा सेक्टर 59", "Noida Sector 62": "नोएडा सेक्टर 62", "Noida Electronic City": "नोएडा इलेक्ट्रॉनिक सिटी"});
+LINES.push({id:'blueb',name:'Blue Line (Vaishali)',c:'#4aa3f0',lv:'GEEEEEEE',st:["Yamuna Bank", "Laxmi Nagar", "Nirman Vihar", "Preet Vihar", "Karkarduma", "Anand Vihar ISBT", "Kaushambi", "Vaishali"]});Object.assign(HI,{"Yamuna Bank": "यमुना बैंक", "Laxmi Nagar": "लक्ष्मी नगर", "Nirman Vihar": "निर्माण विहार", "Preet Vihar": "प्रीत विहार", "Karkarduma": "कड़कड़डूमा", "Anand Vihar ISBT": "आनंद विहार आईएसबीटी", "Kaushambi": "कौशाम्बी", "Vaishali": "वैशाली"});
+LINES.push({id:'green',name:'Green Line',c:'#2ea24b',lv:'EEEEEEEEEEEEEEEEEEEEEE',st:["Inderlok", "Ashok Park Main", "Punjabi Bagh", "Punjabi Bagh West", "Shivaji Park", "Madipur", "Paschim Vihar East", "Paschim Vihar West", "Peeragarhi", "Udyog Nagar", "Maharaja Surajmal Stadium", "Nangloi", "Nangloi Railway Station", "Rajdhani Park", "Mundka", "Mundka Industrial Area", "Ghevra", "Tikri Kalan", "Tikri Border", "Pandit Shree Ram Sharma", "Bahadurgarh City", "Brigadier Hoshiar Singh"]});Object.assign(HI,{"Inderlok": "इंद्रलोक", "Ashok Park Main": "अशोक पार्क मेन", "Punjabi Bagh": "पंजाबी बाग़ पूर्व", "Punjabi Bagh West": "पंजाबी बाग़ पश्चिम", "Shivaji Park": "शिवाजी पार्क", "Madipur": "मादीपुर", "Paschim Vihar East": "पश्चिम विहार पूर्व", "Paschim Vihar West": "पश्चिम विहार पश्चिम", "Peeragarhi": "पीरागढ़ी", "Udyog Nagar": "उद्योग नगर", "Maharaja Surajmal Stadium": "महाराजा सूरजमल स्टेडियम", "Nangloi": "नांगलोई", "Nangloi Railway Station": "नांगलोई रेलवे स्टेशन", "Rajdhani Park": "राजधानी पार्क", "Mundka": "मुण्डका", "Mundka Industrial Area": "मुण्डका औद्योगिक क्षेत्र", "Ghevra": "घेवरा", "Tikri Kalan": "टीकरी कलाँ", "Tikri Border": "टीकरी बॉर्डर", "Pandit Shree Ram Sharma": "पंडित श्री राम शर्मा", "Bahadurgarh City": "बहादुरगढ़ सिटी", "Brigadier Hoshiar Singh": "ब्रिगेडियर होशियार सिंह"});
+LINES.push({id:'greenb',name:'Green Line (Kirti Nagar)',c:'#6cc46f',lv:'GEE',st:["Kirti Nagar", "Satguru Ram Singh Marg", "Ashok Park Main"]});Object.assign(HI,{"Kirti Nagar": "कीर्ति नगर", "Satguru Ram Singh Marg": "सतगुरु राम सिंह मार्ग", "Ashok Park Main": "अशोक पार्क मेन"});
+LINES.push({id:'violet',name:'Violet Line',c:'#8e44ad',lv:'UUUUUUUUUUUEEEEEEEEEEEEEEEEEEEEEEE',st:["Kashmere Gate", "Lal Qila", "Jama Masjid", "Delhi Gate", "ITO", "Mandi House", "Janpath", "Central Secretariat", "Khan Market", "JLN Stadium", "Jangpura", "Lajpat Nagar", "Moolchand", "Kailash Colony", "Nehru Place", "Kalkaji Mandir", "Govindpuri", "Harkesh Nagar Okhla", "Jasola Apollo", "Sarita Vihar", "Mohan Estate", "Tughlakabad Station", "Badarpur Border", "Sarai", "NHPC Chowk", "Mewla Maharajpur", "Sector 28", "Badkal Mor", "Old Faridabad", "Neelam Chowk Ajronda", "Bata Chowk", "Escorts Mujesar", "Sant Surdas (Sihi)", "Raja Nahar Singh"]});Object.assign(HI,{"Kashmere Gate": "कश्मीरी गेट", "Lal Qila": "लाल क़िला", "Jama Masjid": "जामा मस्जिद", "Delhi Gate": "दिल्ली गेट", "ITO": "आईटीओ", "Mandi House": "मण्डी हाउस", "Janpath": "जनपथ", "Central Secretariat": "केन्द्रीय सचिवालय", "Khan Market": "ख़ान मार्किट", "JLN Stadium": "जवाहर लाल नेहरू स्टेडियम", "Jangpura": "जंगपुरा", "Lajpat Nagar": "लाजपत नगर", "Moolchand": "मूलचन्द", "Kailash Colony": "कैलाश कॉलोनी", "Nehru Place": "नेहरू प्लेस", "Kalkaji Mandir": "कालकाजी मंदिर", "Govindpuri": "गोविन्दपुरी", "Harkesh Nagar Okhla": "हरकेश नगर ओखला", "Jasola Apollo": "जसोला अपोलो", "Sarita Vihar": "सरिता विहार", "Mohan Estate": "मोहन एस्टेट", "Tughlakabad Station": "तुग़लकाबाद स्टेशन", "Badarpur Border": "बदरपुर बॉर्डर", "Sarai": "सराय", "NHPC Chowk": "एनएचपीसी चौक", "Mewla Maharajpur": "मेवला महाराजपुर", "Sector 28": "सेक्टर 28", "Badkal Mor": "बड़कल मोड़", "Old Faridabad": "ओल्ड फ़रीदाबाद", "Neelam Chowk Ajronda": "नीलम चौक अजरौन्दा", "Bata Chowk": "बाटा चौक", "Escorts Mujesar": "एस्कॉर्ट्स मुजेसर", "Sant Surdas (Sihi)": "संत सूरदास - सिही", "Raja Nahar Singh": "राजा नाहर सिंह"});
+LINES.push({id:'pink',name:'Pink Line (Ring)',c:'#f06ea9',skip:'Soorghat',lv:'EUUUEEEEEUEEEUUUUUUUUEEEEEEEEEEEEEEEEEEEEEEE',st:["Majlis Park", "Azadpur", "Shalimar Bagh", "Netaji Subhash Place", "Shakurpur", "Punjabi Bagh West", "ESI - Basaidarapur", "Rajouri Garden", "Mayapuri", "Naraina Vihar", "Delhi Cantt", "Durgabai Deshmukh South Campus", "Sir M. Vishweshwaraiah Moti Bagh", "Bhikaji Cama Place", "Sarojini Nagar", "Dilli Haat - INA", "South Extension", "Lajpat Nagar", "Vinobapuri", "Ashram", "Sarai Kale Khan - Nizamuddin", "Mayur Vihar - I", "Shree Ram Mandir Mayur Vihar", "Trilokpuri - Sanjay Lake", "East Vinod Nagar - Mayur Vihar II", "Mandawali - West Vinod Nagar", "IP Extension", "Anand Vihar ISBT", "Karkarduma", "Karkarduma Court", "Krishna Nagar", "East Azad Nagar", "Welcome", "Jaffrabad", "Maujpur - Babarpur", "Yamuna Vihar", "Bhajanpura", "Khajuri Khas", "Nanaksar - Sonia Vihar", "Soorghat", "Jagatpur - Wazirabad", "Jharoda Majra", "Burari", "Majlis Park"]});Object.assign(HI,{"Majlis Park": "मजलिस पार्क", "Azadpur": "आज़ादपुर", "Shalimar Bagh": "शालीमार बाग़", "Netaji Subhash Place": "नेताजी सुभाष प्लेस", "Shakurpur": "शकूरपुर", "Punjabi Bagh West": "पंजाबी बाग़ पश्चिम", "ESI - Basaidarapur": "ईएसआई - बसईदारापुर", "Rajouri Garden": "राजौरी गार्डन", "Mayapuri": "मायापुरी", "Naraina Vihar": "नारायणा विहार", "Delhi Cantt": "दिल्ली छावनी", "Durgabai Deshmukh South Campus": "दुर्गाबाई देशमुख साउथ कैम्पस", "Sir M. Vishweshwaraiah Moti Bagh": "सर एम. विश्वेश्वरय्या मोती बाग़", "Bhikaji Cama Place": "भीकाजी कामा प्लेस", "Sarojini Nagar": "सरोजिनी नगर", "Dilli Haat - INA": "दिल्ली हाट - आईएनए", "South Extension": "साउथ एक्सटेंशन", "Lajpat Nagar": "लाजपत नगर", "Vinobapuri": "विनोबापुरी", "Ashram": "आश्रम", "Sarai Kale Khan - Nizamuddin": "सराय काले ख़ान - निज़ामुद्दीन", "Mayur Vihar - I": "मयूर विहार-I", "Shree Ram Mandir Mayur Vihar": "श्री राम मंदिर मयूर विहार", "Trilokpuri - Sanjay Lake": "त्रिलोकपुरी - संजय झील", "East Vinod Nagar - Mayur Vihar II": "पूर्वी विनोद नगर - मयूर विहार-II", "Mandawali - West Vinod Nagar": "मंडावली - वेस्ट विनोद नगर", "IP Extension": "आईपी एक्सटेंशन", "Anand Vihar ISBT": "आनंद विहार आईएसबीटी", "Karkarduma": "कड़कड़डूमा", "Karkarduma Court": "कड़कड़डूमा कोर्ट", "Krishna Nagar": "कृष्णा नगर", "East Azad Nagar": "पूर्वी आज़ाद नगर", "Welcome": "वेलकम", "Jaffrabad": "जाफ़राबाद", "Maujpur - Babarpur": "मौजपुर - बाबरपुर", "Yamuna Vihar": "यमुना विहार", "Bhajanpura": "भजनपुरा", "Khajuri Khas": "खजूरी ख़ास", "Nanaksar - Sonia Vihar": "नानकसर - सोनिया विहार", "Soorghat": "सूरघाट", "Jagatpur - Wazirabad": "जगतपुर - वज़ीराबाद", "Jharoda Majra": "झड़ौदा माजरा", "Burari": "बुराड़ी"});
+LINES.push({id:'pinkb',name:'Pink Line (Shiv Vihar)',c:'#f59ac4',lv:'EEEE',st:["Maujpur - Babarpur", "Gokulpuri", "Johri Enclave", "Shiv Vihar"]});Object.assign(HI,{"Maujpur - Babarpur": "मौजपुर - बाबरपुर", "Gokulpuri": "गोकुलपुरी", "Johri Enclave": "जौहरी एन्क्लेव", "Shiv Vihar": "शिव विहार"});
+LINES.push({id:'magenta',name:'Magenta Line (South)',c:'#c2185b',lv:'UUUUUEUEUUUUUUUUUUEEEEEEEE',st:["Krishna Park Extension", "Janakpuri West", "Dabri Mor - Janakpuri South", "Dashrathpuri", "Palam", "Sadar Bazaar Cantonment", "Terminal 1 - IGI Airport", "Shankar Vihar", "Vasant Vihar", "Munirka", "RK Puram", "IIT", "Hauz Khas", "Panchsheel Park", "Chirag Delhi", "Greater Kailash", "Nehru Enclave", "Kalkaji Mandir", "Okhla NSIC", "Sukhdev Vihar", "Jamia Millia Islamia", "Okhla Vihar", "Jasola Vihar Shaheen Bagh", "Kalindi Kunj", "Okhla Bird Sanctuary", "Botanical Garden"]});Object.assign(HI,{"Krishna Park Extension": "कृष्णा पार्क एक्सटेंशन", "Janakpuri West": "जनकपुरी पश्चिम", "Dabri Mor - Janakpuri South": "डाबरी मोड़ - जनकपुरी साउथ", "Dashrathpuri": "दशरथपुरी", "Palam": "पालम", "Sadar Bazaar Cantonment": "सदर बाज़ार छावनी", "Terminal 1 - IGI Airport": "टर्मिनल 1 - आईजीआई एयरपोर्ट", "Shankar Vihar": "शंकर विहार", "Vasant Vihar": "वसन्त विहार", "Munirka": "मुनिरका", "RK Puram": "आर.के. पुरम", "IIT": "आईआईटी", "Hauz Khas": "हौज़ ख़ास", "Panchsheel Park": "पंचशील पार्क", "Chirag Delhi": "चिराग दिल्ली", "Greater Kailash": "ग्रेटर कैलाश", "Nehru Enclave": "नेहरू एन्क्लेव", "Kalkaji Mandir": "कालकाजी मंदिर", "Okhla NSIC": "ओखला एनएसआईसी", "Sukhdev Vihar": "सुखदेव विहार", "Jamia Millia Islamia": "जामिया मिल्लिया इस्लामिया", "Okhla Vihar": "ओखला विहार", "Jasola Vihar Shaheen Bagh": "जसोला विहार शाहीन बाग़", "Kalindi Kunj": "कालिन्दी कुंज", "Okhla Bird Sanctuary": "ओखला बर्ड सैंक्चुअरी", "Botanical Garden": "बॉटेनिकल गार्डन"});
+LINES.push({id:'magentan',name:'Magenta Line (North)',c:'#e0488a',lv:'EEEEEEE',st:["Majlis Park", "Bhalaswa", "Haiderpur Badli Mor", "Haiderpur Village", "Uttari Pitampura - Prashant Vihar", "Madhuban Chowk", "Deepali Chowk"]});Object.assign(HI,{"Majlis Park": "मजलिस पार्क", "Bhalaswa": "भलस्वा", "Haiderpur Badli Mor": "हैदरपुर बादली मोड़", "Haiderpur Village": "हैदरपुर गांव", "Uttari Pitampura - Prashant Vihar": "उत्तरी पीतमपुरा - प्रशांत विहार", "Madhuban Chowk": "मधुबन चौक", "Deepali Chowk": "दीपाली चौक"});
+LINES.push({id:'air',name:'Airport Express',c:'#ff7a1a',top:120,gap:1500,lv:'UUEUUUU',st:["New Delhi", "Shivaji Stadium", "Dhaula Kuan", "Delhi Aerocity", "IGI Airport", "Dwarka Sector 21", "Yashobhoomi Dwarka Sector 25"]});Object.assign(HI,{"New Delhi": "नई दिल्ली", "Shivaji Stadium": "शिवाजी स्टेडियम", "Dhaula Kuan": "धौला कुआँ", "Delhi Aerocity": "दिल्ली एरोसिटी", "IGI Airport": "आईजीआई एयरपोर्ट", "Dwarka Sector 21": "द्वारका सेक्टर 21", "Yashobhoomi Dwarka Sector 25": "यशोभूमि द्वारका सेक्टर 25"});
+LINES.push({id:'grey',name:'Grey Line',c:'#9aa0a6',lv:'EEUU',st:["Dwarka - Kakrola", "Nangli", "Najafgarh", "Dhansa Bus Stand"]});Object.assign(HI,{"Dwarka - Kakrola": "द्वारका-ककरोला", "Nangli": "नंगली", "Najafgarh": "नजफ़गढ़", "Dhansa Bus Stand": "ढांसा बस स्टैंड"});</script>
+<script>
+/* all sound is synthesised; speech uses the voices installed on the device */
+const Snd=(()=>{
+let AC=null,motor=null,muted=false;const cfg={lang:'both',voice:'mix'};
+function init(){if(AC){AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();
+ const mk=(type,freq,cut)=>{const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type=type;o.frequency.value=freq;f.type='lowpass';f.frequency.value=cut;g.gain.value=0;o.connect(f).connect(g).connect(AC.destination);o.start();return{o,g,f};};
+ const buf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const noise=(type,freq,q)=>{const n=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();n.buffer=buf;n.loop=true;f.type=type;f.frequency.value=freq;f.Q.value=q;g.gain.value=0;n.connect(f).connect(g).connect(AC.destination);n.start();return{f,g};};
+ motor={low:mk('sawtooth',50,300),whine:mk('triangle',200,2500),roll:noise('lowpass',400,.7),squeal:noise('bandpass',3200,14),crowd:noise('bandpass',550,.6),last:0};}catch(e){}}
+function tone(f,d=.15,type='sine',v=.12,delay=0){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.linearRampToValueAtTime(v,t+.015);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05);}
+const chime=()=>[784,659,523].forEach((f,i)=>{tone(f,.7,'sine',.13,i*.28);tone(f*2,.4,'sine',.03,i*.28);});
+const doorBeep=()=>{for(let i=0;i<8;i++)tone(i%2?1245:1568,.1,'square',.05,i*.14);};
+const horn=()=>{tone(311,.9,'sawtooth',.13);tone(370,.9,'sawtooth',.13);};
+/* called every frame */
+function drive(v,a,ug,braking,atStation,dist){if(!motor)return;const t=AC.currentTime,set=(p,x)=>p.setTargetAtTime(muted?0:x,t,.08),m=motor;
+ m.low.o.frequency.setTargetAtTime(42+v*6,t,.1);set(m.low.g.gain,Math.min(.04,v*.004));
+ /* stepped inverter whine */
+ const step=v<4?v*130:v<9?260+(v-4)*80:v<15?330+(v-9)*55:420+(v-15)*30;
+ m.whine.o.frequency.setTargetAtTime(180+step,t,.06);set(m.whine.g.gain,v>.3?(Math.abs(a)>.2?.028:.007):0);
+ m.roll.f.frequency.setTargetAtTime(ug?900:400,t,.2);set(m.roll.g.gain,Math.min(.22,v*.009*(ug?1.7:1)));
+ set(m.squeal.g.gain,braking&&v>.3&&v<5?.05:0);set(m.crowd.g.gain,atStation?.035:0);
+ m.last+=dist;if(m.last>18&&v>2){m.last=0;[0,.09].forEach(q=>tone(90,.08,'triangle',Math.min(.12,v*.008),q));}}
+function voices(){return window.speechSynthesis?speechSynthesis.getVoices():[];}
+const FEM=/female|woman|swara|heera|neerja|kalpana|veena|lekha|raveena|aditi|ananya|zira|samantha|google|isha/i, MAL=/\bmale|madhur|hemant|ravi|prabhat|rishi|david|mark|daniel|aarav|neel/i;
+function pick(lang,g){const all=voices(),same=all.filter(v=>v.lang.replace('_','-').startsWith(lang)),pool=lang==='en'?(same.filter(v=>/en.IN/.test(v.lang)).concat(same)):same;
+ const hit=pool.find(v=>g==='m'?MAL.test(v.name)&&!/female/i.test(v.name):FEM.test(v.name)&&!MAL.test(v.name));return{v:hit||pool[0],hit:!!hit};}
+function utter(text,lang,g){const u=new SpeechSynthesisUtterance(text),p=pick(lang,g);u.lang=lang==='hi'?'hi-IN':'en-IN';if(p.v)u.voice=p.v;u.rate=.95;u.pitch=p.hit?1:(g==='m'?.65:1.15);speechSynthesis.speak(u);}
+function announce(hi,en,delay=900){if(muted||!window.speechSynthesis)return;speechSynthesis.cancel();setTimeout(()=>{if(muted)return;
+ const g=l=>cfg.voice==='mix'?(l==='hi'?'m':'f'):cfg.voice;if(cfg.lang!=='en')utter(hi,'hi',g('hi'));if(cfg.lang!=='hi')utter(en,'en',g('en'));},delay);}
+function mute(m){muted=m;if(m&&window.speechSynthesis)speechSynthesis.cancel();}
+function quiet(){if(motor)['low','whine','roll','squeal','crowd'].forEach(k=>motor[k].g.gain.setTargetAtTime(0,AC.currentTime,.05));if(window.speechSynthesis)speechSynthesis.cancel();}
+voices();
+return{init,tone,chime,doorBeep,horn,drive,announce,mute,quiet,cfg,get muted(){return muted;}};
+})();
 </script>
 <script>
 (()=>{
@@ -160,9 +243,9 @@ setSky();
 /* ---------- route ---------- */
 let G=null; const STEP=5;
 function buildRoute(line,dir,startName){
- const names=dir>0?line.st.slice():line.st.slice().reverse(), ug=new Set((line.u||'').split('|'));
- const a=names.indexOf(startName);const list=names.slice(a<0?0:a);
- let s=200;const stations=list.map((n,i)=>{if(i)s+=(line.gap||700)+((n.length*47+i*131)%260);return {name:n,s,ug:ug.has(n),skip:line.skip===n,obj:null,people:[]};});
+ const names=dir>0?line.st.slice():line.st.slice().reverse(), lvs=dir>0?line.lv.split(''):line.lv.split('').reverse();
+ const a=Math.max(0,names.indexOf(startName));const list=names.slice(a);
+ let s=200;const stations=list.map((n,i)=>{if(i)s+=(line.gap||700)+((n.length*47+i*131)%260);const L=lvs[a+i];return {name:n,s,L,ug:L==='U',y:L==='U'?-20:L==='G'?-10.6:0,skip:line.skip===n,obj:null,people:[]};});
  const len=s+600, xs=[], zs=[], hs=[];let x=0,z=0;
  for(let d=-400;d<=len;d+=STEP){
   let near=1e9;for(const st of stations)near=Math.min(near,Math.abs(d-st.s));
@@ -175,45 +258,61 @@ function buildRoute(line,dir,startName){
 function at(s){const f=Math.max(0,Math.min(G.xs.length-1.001,(s+400)/STEP)),i=f|0,t=f-i;
  return {x:G.xs[i]+(G.xs[i+1]-G.xs[i])*t,z:G.zs[i]+(G.zs[i+1]-G.zs[i])*t,h:G.hs[i]+(G.hs[i+1]-G.hs[i])*t};}
 /* local frame: +x left of travel, +z forward */
-function place(o,s,x=0,y=0){const p=at(s);o.position.set(p.x+Math.cos(p.h)*x,y,p.z-Math.sin(p.h)*x);o.rotation.y=p.h;return o;}
-function vec(s,x,y){const p=at(s);return new T.Vector3(p.x+Math.cos(p.h)*x,y,p.z-Math.sin(p.h)*x);}
-function isUG(s){const st=G.stations;let i=0;while(i<st.length-1&&st[i+1].s<s)i++;const a=st[i],b=st[i+1]||a;
- if(a.ug&&b.ug)return true;if(a.ug)return s<a.s+200;if(b.ug)return s>b.s-200;return false;}
+function lvl(s){const st=G.stations;let i=0;while(i<st.length-1&&st[i+1].s<=s)i++;const a=st[i],b=st[i+1];
+ if(!b||a.y===b.y)return a.y;const mid=(a.s+b.s)/2,h=Math.min(190,(b.s-a.s)/2-95),t=Math.max(0,Math.min(1,(s-mid+h)/(2*h)));return a.y+(b.y-a.y)*t*t*(3-2*t);}
+const slope=s=>(lvl(s+3)-lvl(s-3))/6, enclosed=s=>lvl(s)<-13;
+/* local frame: +x left of travel, +z forward, y above rail level */
+function place(o,s,x=0,y=0,abs=false){const p=at(s);o.position.set(p.x+Math.cos(p.h)*x,abs?y:y+lvl(s),p.z-Math.sin(p.h)*x);o.rotation.order='YXZ';o.rotation.y=p.h;o.rotation.x=abs?0:-Math.atan(slope(s));return o;}
+function vec(s,x,y){const p=at(s);return new T.Vector3(p.x+Math.cos(p.h)*x,y+lvl(s),p.z-Math.sin(p.h)*x);}
+
+const portalMat=(()=>{const c=document.createElement('canvas');c.width=600;c.height=80;const g=c.getContext('2d');g.fillStyle='#10151d';g.fillRect(0,0,600,80);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='700 34px Arial';g.fillText('भूमिगत खंड  ·  UNDERGROUND',300,42);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return new T.MeshBasicMaterial({map:t});})();
 
 /* ---------- world chunks ---------- */
 const CH=100, chunks=new Map();
 function rnd(n){const v=Math.sin(n*91.7)*43758.5;return v-Math.floor(v);}
 function inst(g,mt,list,parent){if(!list.length)return;const m=new T.InstancedMesh(g,mt,list.length),d=new T.Object3D();
- list.forEach((e,i)=>{place(d,e[0],e[1],e[2]);d.scale.set(e[3],e[4],e[5]);d.rotation.y+=e[6]||0;d.updateMatrix();m.setMatrixAt(i,d.matrix);});
+ list.forEach((e,i)=>{place(d,e[0],e[1],e[2],e[7]);d.scale.set(e[3],e[4],e[5]);d.rotation.y+=e[6]||0;d.updateMatrix();m.setMatrixAt(i,d.matrix);});
  if(g===box&&(mt===bMat||mt===bNight)){const pal=[0xe8d3b0,0xd9a38a,0xf1ead8,0xb9c7d4,0xc9b7a0,0xd8c27a,0xa9bfae],col=new T.Color();list.forEach((e,i)=>m.setColorAt(i,col.set(pal[(rnd(e[0]+e[1])*pal.length)|0]).convertSRGBToLinear()));}
  m.frustumCulled=false;m.receiveShadow=true;parent.add(m);return m;}
 function makeChunk(k){
- const g=new T.Group(), s0=k*CH, L={rail:[],sl:[],deck:[],par:[],pil:[],tun:[],roof:[],lamp:[],bld:[],trunk:[],leaf:[],road:[],gr:[],mast:[],wire:[]};
- for(let s=s0;s<s0+CH;s+=10){const m=s+5,u=isUG(m);
+ const g=new T.Group(), s0=k*CH, L={rail:[],sl:[],deck:[],par:[],pil:[],tun:[],roof:[],lamp:[],band:[],bld:[],trunk:[],leaf:[],road:[],gr:[],mast:[],wire:[]};
+ for(let s=s0;s<s0+CH;s+=10){const m=s+5,y=lvl(m),u=y<-13;
   L.rail.push([m,.75,.12,.09,.16,10.15],[m,-.75,.12,.09,.16,10.15]);
-  L.wire.push([m,0,5.6,.04,.04,10.15]);
+  L.wire.push([m,0,u?5.2:5.6,.04,.04,10.15]);
   for(let q=0;q<10;q+=1.25)L.sl.push([s+q,0,0,2.6,.09,.35]);
-  if(u){L.deck.push([m,1.8,-.5,12.6,.8,10.3]);L.tun.push([m,7.9,2.6,.4,7,10.3],[m,-4.3,2.6,.4,7,10.3]);L.roof.push([m,1.8,6.3,12.6,.3,10.3]);
-   if(s%20===0){L.lamp.push([m,-4.05,3.4,.1,.18,2.4],[m,0,6.1,.5,.06,1.6]);}}
-  else{L.deck.push([m,0,-.55,8.4,.9,10.3],[m,0,-1.6,4,1.3,10.3]);L.par.push([m,-4.2,.35,.25,1,10.3]);
-   if(!G.stations.some(t=>Math.abs(m-t.s)<75))L.par.push([m,4.2,.35,.25,1,10.3]);
-   if(s%30===0){L.pil.push([m,0,-6.8,2.2,9.2,2.2],[m,0,-2.6,6.5,.9,2.6]);L.mast.push([m,-3.8,2.9,.18,5.8,.18],[m,-1.9,5.75,3.9,.1,.1]);}
-   L.gr.push([m,0,-11.6,420,.4,10.5]);L.road.push([m,0,-11.3,14,.1,10.5]);
-   for(const side of[-1,1]){const r=rnd(s*side+7),r2=rnd(s*3+side);
-    const h=6+r*r*22;L.bld.push([m,side*(30+r2*18),-11.4+h/2,7+r*5,h,8,0]);
-    if(r2>.35){const h2=10+r2*34;L.bld.push([m,side*(70+r*60),-11.4+h2/2,12,h2,9]);}
-    if(r>.3){const tx=side*(10+r2*4);L.trunk.push([m,tx,-9.8,.35,3.2,.35]);L.leaf.push([m,tx,-7.4,1.8+r,2+r,1.8+r]);}}}
+  const inStation=G.stations.some(t=>Math.abs(m-t.s)<75);
+  if(u){L.deck.push([m,1.8,-.5,12.6,.8,10.4]);L.tun.push([m,7.9,2.8,.4,7.4,10.4],[m,-4.3,2.8,.4,7.4,10.4]);L.roof.push([m,1.8,6.5,12.6,.4,10.4]);
+   if(s%20===0)L.lamp.push([m,-4.05,3.4,.1,.18,2.4],[m,0,6.25,.5,.06,1.6]);}
+  else{L.deck.push([m,0,-.55,8.4,.9,10.4]);L.par.push([m,-4.2,.35,.25,1,10.4]);if(!inStation)L.par.push([m,4.2,.35,.25,1,10.4]);
+   if(y>-6&&y<-.0)L.pil.push([m,0,(-11.4+y-1)/2,4,y+10.4,10.4,0,true]);
+   else if(y>-6){L.deck.push([m,0,-1.6,4,1.3,10.4]);if(s%30===0){const h=y+9.8;L.pil.push([m,0,-11.4+h/2,2.2,h,2.2,0,true],[m,0,-2.6,6.5,.9,2.6]);}}
+   else if(y>-10){L.pil.push([m,0,(-11.4+y-1)/2,8.2,Math.max(.3,y+10.4),10.4,0,true]);}
+   if(y<-11){const h=-11.2-(y-.5);for(const x of[-4.6,8.6])L.pil.push([m,x,-11.2-h/2,.5,h,10.4,0,true]);}
+   if(s%30===0&&y>-10.8)L.mast.push([m,-3.8,2.9,.18,5.8,.18],[m,-1.9,5.75,3.9,.1,.1]);}
+  /* ground, with a trench where the line dips below it */
+  if(y<-11&&y>-18.5){L.gr.push([m,109.5,-11.6,201,.4,10.6,0,true],[m,-107.5,-11.6,205,.4,10.6,0,true]);}
+  else{L.gr.push([m,0,-11.6,420,.4,10.6,0,true]);if(y>-9)L.road.push([m,0,-11.3,14,.1,10.6,0,true]);}
+  /* tunnel mouth */
+  for(const edge of[s,s+10])if(enclosed(edge-5)!==enclosed(edge+5)){const out=enclosed(edge-5)?.3:-.3,p=edge+out;
+   L.par.push([p,9,3.2,1.8,9,.8],[p,-5.4,3.2,1.8,9,.8],[p,1.8,8.1,16.2,2.8,.8]);L.band.push([p+out*1.6,1.8,7.6,12.6,.55,.1]);
+   const sg=new T.Mesh(new T.PlaneGeometry(9,1.2),portalMat);place(sg,p+out*2.2,1.8,8.8);if(out<0)sg.rotation.y+=Math.PI;g.add(sg);}
+  if(y>-18.5)for(const side of[-1,1]){const r=rnd(s*side+7),r2=rnd(s*3+side);
+    const h=6+r*r*22;L.bld.push([m,side*(30+r2*18),-11.4+h/2,7+r*5,h,8,0,true]);
+    if(r2>.35){const h2=10+r2*34;L.bld.push([m,side*(70+r*60),-11.4+h2/2,12,h2,9,0,true]);}
+    if(r>.3){const tx=side*(13+r2*8);L.trunk.push([m,tx,-9.8,.35,3.2,.35,0,true]);L.leaf.push([m,tx,-7.4,1.8+r,2+r,1.8+r,0,true]);}}
  }
- inst(box,mat.rail,L.rail,g);inst(box,mat.sleeper,L.sl,g);inst(box,mat.deck,L.deck,g);inst(box,mat.concrete,L.par,g);
+ inst(box,mat.rail,L.rail,g);inst(box,stripe,L.band,g);inst(box,mat.sleeper,L.sl,g);inst(box,mat.deck,L.deck,g);inst(box,mat.concrete,L.par,g);
  inst(box,mat.concrete,L.pil,g);inst(box,mat.tunnel,L.tun,g);inst(box,mat.tunnel,L.roof,g);inst(box,mat.lamp,L.lamp,g);
  inst(box,sky===SKY.night?bNight:bMat,L.bld,g);inst(box,mat.trunk,L.trunk,g);inst(leafG,mat.leaf,L.leaf,g);
  inst(box,mat.ground,L.gr,g);inst(box,mat.road,L.road,g);inst(box,mat.dark,L.mast,g);inst(box,mat.dark,L.wire,g);
  scene.add(g);return g;
 }
-function signTex(name,color){const c=document.createElement('canvas');c.width=1024;c.height=192;const g=c.getContext('2d');
- g.fillStyle='#0d2f66';g.fillRect(0,0,1024,192);g.fillStyle=color;g.fillRect(0,160,1024,32);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
- let f=92;do{g.font='700 '+f+'px "Barlow Semi Condensed",Arial';f-=4;}while(g.measureText(name).width>960);g.fillText(name,512,84);
+function signTex(name,color){const c=document.createElement('canvas');c.width=1024;c.height=256;const g=c.getContext('2d');
+ g.fillStyle='#f7f9fb';g.fillRect(0,0,1024,256);g.fillStyle=color;g.fillRect(0,0,1024,34);g.fillRect(0,222,1024,34);g.fillStyle='#101828';g.textAlign='center';g.textBaseline='middle';
+ const line=(t,y,px)=>{do{g.font='700 '+px+'px "Barlow Semi Condensed",sans-serif';px-=3;}while(g.measureText(t).width>970);g.fillText(t,512,y);};
+ line(HI[name]||name,90,82);line(name,173,66);
  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t;}
+const psdGlass=new T.MeshStandardMaterial({color:0xbfe3f5,transparent:true,opacity:.28,metalness:.4,roughness:.1,depthWrite:false});
 const shirt=[0xc0392b,0x2471a3,0xd4ac0d,0x1e8449,0x7d3c98,0xe67e22,0xf2f2f2,0x2c3e50,0xd35d8a].map(c=>M(c));
 function person(){const p=new T.Group(),m=shirt[Math.random()*shirt.length|0];
  const b=new T.Mesh(bodyG,m);b.position.y=.92;b.castShadow=true;const h=new T.Mesh(head,mat.skin);h.position.y=1.56;
@@ -228,10 +327,16 @@ function makeStation(st){
   B(.4,6,10.1,st.ug?mat.wall:mat.concrete,7.45,PY+2,0,c);B(.05,.35,10.1,lc,7.22,PY+1.2,0,c);
   if(!st.ug){B(9.6,.22,10.1,mat.roof,2.6,6.45,0,c,true);B(.25,5.4,.25,mat.steel,6.3,PY+2.7,0,c,true);B(.25,7,.25,mat.steel,-4.1,3,0,c);}
   B(.18,.08,4,mat.lamp,4.2,st.ug?6.1:6.3,0,c);
-  if(z%20===0){const sg=new T.Mesh(new T.PlaneGeometry(5.4,1.01),sm);sg.position.set(7.18,PY+2.6,0);sg.rotation.y=-Math.PI/2;c.add(sg);
+  if(z%20===0){const sg=new T.Mesh(new T.PlaneGeometry(5,1.25),sm);sg.position.set(7.18,PY+2.6,0);sg.rotation.y=-Math.PI/2;c.add(sg);
    B(.4,.45,2.2,mat.steel,6.6,PY+.25,4,c);}
-  if(z===-10||z===30){const sg=new T.Mesh(new T.PlaneGeometry(4.2,.8),sm);sg.position.set(3.6,4.7,0);sg.rotation.y=Math.PI;c.add(sg);B(.06,1.2,.06,mat.dark,3.6,5.6,0,c);}
+  if(z===-10||z===30){const sg=new T.Mesh(new T.PlaneGeometry(4,1),sm);sg.position.set(3.6,4.7,0);sg.rotation.y=Math.PI;c.add(sg);B(.06,1.2,.06,mat.dark,3.6,5.6,0,c);}
  }
+ /* screen doors at underground platforms, open in step with the train */
+ st.psd=[];if(st.ug&&!st.skip){const gaps=[];for(let i=0;i<18;i++)gaps.push(doorU(i));gaps.sort((a,b)=>a-b);let from=-69;
+  const span=(u0,u1)=>{for(let u=u0;u<u1-.05;u+=4){const w=Math.min(4,u1-u),c=new T.Group();place(c,st.s+u+w/2,1.85,PY);g.add(c);B(.06,2.3,w-.1,psdGlass,0,1.15,0,c);B(.12,.25,w,mat.steel,0,2.45,0,c);B(.1,2.4,.1,mat.steel,0,1.2,w/2,c);}};
+  for(const u of gaps){span(from,u-.8);from=u+.8;const c=new T.Group();place(c,st.s+u,1.85,PY);g.add(c);B(.12,.25,1.6,lc,0,2.45,0,c);
+   for(const d of[-1,1]){const lf=B(.06,2.3,.78,psdGlass,0,1.15,d*.4,c);st.psd.push({lf,d});}}
+  span(from,71);}
  /* stop mark and starter signal */
  const mk=new T.Group();place(mk,st.s+66);g.add(mk);B(2.4,.05,.35,mat.white,0,.24,0,mk);B(.1,2.4,.1,mat.dark,2.0,PY+1.2,0,mk);B(.7,.7,.08,mat.yellow,2.0,PY+2.4,0,mk);
  const sg=new T.Group();place(sg,st.s+80,-2.9);g.add(sg);B(.15,3.4,.15,mat.dark,0,1.7,0,sg);B(.45,1,.3,mat.dark,0,3.7,0,sg);
@@ -253,10 +358,15 @@ function stream(s){
 /* ---------- train ---------- */
 const CARS=6, PITCH=21.5, DOORS=[-6,0,6];
 let cars=[],doorParts=[],stripe=M(0xe4202e,{roughness:.4});
+mat.black=M(0x07090c,{roughness:.25,metalness:.4});
+function label(w,h,bg,fg,text){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d'),t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;
+ const draw=s=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let px=h*.66;do{g.font='700 '+px+'px Arial';px-=2;}while(g.measureText(s).width>w-16);g.fillText(s,w/2,h/2);t.needsUpdate=true;};
+ draw(text);const m=new T.MeshBasicMaterial({map:t});m.userData.draw=draw;return m;}
+const boardMat=label(512,92,'#050505','#ffb000','DELHI METRO'), womenMat=label(512,76,'#d6307a','#ffffff','महिलाएँ · WOMEN ONLY');
 function makeTrain(){
  for(let i=0;i<CARS;i++){const c=new T.Group(),front=i===0,rear=i===CARS-1;
   B(2.9,.55,20.6,mat.dark,0,.95,0,c,true);
-  B(2.9,.55,20.6,mat.steel,0,1.5,0,c,true);B(2.9,.5,20.6,mat.steel,0,3.75,0,c,true);B(2.6,.3,20.2,mat.roof,0,4.12,0,c,true);
+  B(2.9,.55,20.6,mat.steel,0,1.5,0,c,true);B(2.92,.06,20.6,mat.rail,0,1.3,0,c);B(2.9,.5,20.6,mat.steel,0,3.75,0,c,true);B(2.6,.3,20.2,mat.roof,0,4.12,0,c,true);
   B(2.86,1.75,20.4,mat.glass,0,2.62,0,c,true);
   B(2.94,.24,20.62,stripe,0,1.72,0,c);B(2.94,.12,20.62,stripe,0,3.62,0,c);
   for(const z of[-10.1,-8,-3,3,8,10.1])B(2.95,2.3,z===10.1||z===-10.1?.4:.7,mat.steel,0,2.65,z,c);
@@ -267,9 +377,19 @@ function makeTrain(){
    else{B(.07,2.25,1.5,mat.steel,x,2.35,dz,c);B(.08,.9,1.1,mat.glass,x,2.75,dz,c);}}
   for(const z of[-7,7]){B(2.2,.7,3.2,mat.dark,0,.62,z,c);for(const x of[-.75,.75])for(const q of[-1,1]){const w=new T.Mesh(new T.CylinderGeometry(.42,.42,.14,12),mat.rail);w.rotation.z=Math.PI/2;w.position.set(x,.56,z+q);c.add(w);}}
   if(front||rear){const e=front?1:-1,nose=new T.Group();
-   B(2.9,1.3,.8,stripe,0,1.75,0,nose,true);const ws=B(2.7,1.6,.25,mat.glass,0,3.1,-.05,nose);ws.rotation.x=-.16;B(2.9,.45,.8,mat.dark,0,4.02,-.15,nose);
-   for(const x of[-.95,.95])B(.45,.18,.1,front?mat.lamp:mat.red,x,1.5,.42,nose);
-   nose.position.z=e*10.6;nose.rotation.y=front?0:Math.PI;c.add(nose);c.userData.nose=nose;}
+   const prof=(pts,w,m)=>{const sh=new T.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))p.length===2?sh.lineTo(p[0],p[1]):sh.quadraticCurveTo(p[0],p[1],p[2],p[3]);
+    const ge=new T.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelSize:.07,bevelThickness:.07,bevelSegments:2});ge.translate(0,0,-w/2);ge.rotateY(-Math.PI/2);const me=new T.Mesh(ge,m);me.castShadow=true;nose.add(me);return me;};
+   prof([[-.4,.8],[1.15,.8],[1.45,1.2,1.4,1.9],[1.2,3.5],[1,4.2,.3,4.2],[-.4,4.2]],2.76,mat.steel);
+   const tilt=(w,h,y,z,m)=>{const b=B(w,h,.05,m,0,y,z,nose);b.rotation.x=-.125;return b;};
+   tilt(2.62,1.9,2.9,1.39,mat.black);tilt(2.34,1.25,3.0,1.42,mat.glass);
+   B(2.9,.34,.12,stripe,0,1.72,1.47,nose);B(2.6,.45,.5,mat.dark,0,.72,1.0,nose);B(.3,.3,.5,mat.black,0,.75,1.45,nose);
+   for(const x of[-.95,.95]){B(.42,.14,.08,front?mat.lamp:mat.red,x,1.32,1.53,nose);B(.14,.14,.08,front?mat.lamp:mat.red,x,2.15,1.45,nose);}
+   const bd=new T.Mesh(new T.PlaneGeometry(1.9,.34),front?boardMat:mat.black);bd.position.set(0,3.72,1.4);bd.rotation.x=-.125;nose.add(bd);
+   nose.position.z=e*10.3;nose.rotation.y=front?0:Math.PI;c.add(nose);c.userData.nose=nose;}
+  /* roof units, pantograph, women-only coach */
+  for(const z of[-5,5])B(1.9,.32,3.6,mat.steel,0,4.42,z,c,true);
+  if(i===1||i===4){B(1.2,.08,1.4,mat.dark,0,4.35,0,c);for(const q of[-1,1]){const arm=B(.07,1.15,.07,mat.dark,0,4.8,q*.38,c);arm.rotation.x=-q*.75;}B(1.7,.07,.14,mat.dark,0,5.22,0,c);}
+  if(front)for(const x of[-1.5,1.5]){const p=new T.Mesh(new T.PlaneGeometry(2.3,.34),womenMat);p.position.set(x*1.003,3.62,0);p.rotation.y=Math.sign(x)*Math.PI/2;c.add(p);}
   if(i)B(2.3,2.6,1.2,mat.dark,0,2.4,10.75,c);
   scene.add(c);cars.push(c);}
 }
@@ -280,12 +400,15 @@ B(3,1,.5,mat.dark,0,1.75,.9,cab);B(.12,2.6,.12,mat.dark,1.42,3,1.1,cab);B(.12,2.
 for(let i=0;i<5;i++)B(.12,.03,.08,i%2?mat.green:mat.yellow,-.6+i*.3,2.27,.75,cab);
 scene.add(cab);
 
-/* ---------- audio ---------- */
-let AC=null,muted=false,hum=null;
-function audio(){if(AC){AC.resume();return;}try{AC=new(window.AudioContext||window.webkitAudioContext)();
- const o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';f.type='lowpass';f.frequency.value=320;g.gain.value=0;o.connect(f).connect(g).connect(AC.destination);o.start();hum={o,g};}catch(e){}}
-function tone(f,d=.15,type='sine',v=.12,delay=0){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d);}
-function say(t){if(muted||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-IN';u.rate=1;speechSynthesis.speak(u);}
+/* ---------- sound and announcements ---------- */
+const audio=()=>Snd.init(), tone=Snd.tone;
+let tickT=0;
+function announce(hi,en,delay){Snd.announce(hi,en,delay);$('tick').hidden=false;$('tickhi').textContent=hi;$('ticken').textContent=en;tickT=8;}
+const BUSY=/Rajiv Chowk|Kashmere|New Delhi|Hauz Khas|Central Sec|Botanical|Anand Vihar/;
+function changes(name){const base=l=>l.name.split(' (')[0],mine=base(G.line);return [...new Set(LINES.filter(l=>base(l)!==mine&&l.st.includes(name)).map(base))];}
+const LHI={'Red Line':'रेड लाइन','Yellow Line':'येलो लाइन','Blue Line':'ब्लू लाइन','Green Line':'ग्रीन लाइन','Violet Line':'वायलेट लाइन','Pink Line':'पिंक लाइन','Magenta Line':'मजेंटा लाइन','Airport Express':'एयरपोर्ट एक्सप्रेस','Grey Line':'ग्रे लाइन'};
+function sayNext(){const n=tgt().name,c=changes(n),h=HI[n]||n;
+ announce('अगला स्टेशन '+h+' है।'+(c.length?' '+c.map(x=>LHI[x]).join(' और ')+' के लिए यहाँ बदलें।':''),'The next station is '+n+'.'+(c.length?' Change here for the '+c.join(' and the ')+'.':''));}
 
 /* ---------- game state ---------- */
 let V={s:0,v:0,lever:-3,em:false,atpHold:false,target:0,doors:0,doorState:'closed',dwell:0,score:0,pax:120,rev:false,signal:false,msg:null,msgT:0,running:false,over:false,announced:false,cam:0,t:0};
@@ -294,8 +417,8 @@ const tgt=()=>G.stations[V.target], stopS=()=>tgt().s+66;
 function flash(t,c,d=3){V.msg=[t,c];V.msgT=d;}
 function nextStop(i){let j=i+1;while(G.stations[j]&&G.stations[j].skip)j++;return j;}
 function start(){
- const line=LINES[sel];sky=SKY[$('sky').value];
- clearWorld();G=buildRoute(line,+$('dir').value,$('start').value);
+ const c0=window.choice;const line=LINES[c0.line];sky=SKY[c0.sky];V.atp=c0.atp;
+ clearWorld();G=buildRoute(line,c0.dir,c0.start);
  while(G.stations[0]&&G.stations[0].skip)G.stations.shift();
  stripe.color.set(line.c).convertSRGBToLinear();app.style.setProperty('--line',line.c);
  Object.assign(V,{s:G.stations[0].s+66,v:0,lever:-3,em:false,atpHold:false,target:0,doors:0,doorState:'closed',dwell:0,score:0,pax:120,rev:false,signal:false,running:true,over:false,msg:null,announced:true});
@@ -303,7 +426,7 @@ function start(){
  sun.color.set(sky.sunc);setSky();
  for(let i=0;i<12;i++)stream(V.s);
  $('menu').hidden=true;$('lname').textContent=line.name+' to '+G.stations[G.stations.length-1].name;
- audio();flash('You are at the platform. Open the doors.','ok',6);say('This is '+G.stations[0].name);
+ audio();boardMat.userData.draw(G.stations[G.stations.length-1].name.toUpperCase());flash('You are at the platform. Open the doors.','ok',6);Snd.chime();announce('दिल्ली मेट्रो में आपका स्वागत है। यह स्टेशन '+(HI[G.stations[0].name]||'')+' है।','Welcome to Delhi Metro. This station is '+G.stations[0].name+'.');
 }
 function doorPress(){
  if(!V.running||V.over)return;
@@ -314,15 +437,15 @@ function doorPress(){
   const e=V.s-stopS();if(Math.abs(e)>6){flash(e<0?'Short of the mark. Creep forward '+Math.ceil(-e)+' m':'Past the mark. Set Reverse and back up '+Math.ceil(e)+' m','warn');return;}
   if(!V.scored){const pts=Math.abs(e)<=2?100:60;V.score+=pts;V.scored=true;flash((pts>60?'Perfect stop':'Good stop')+' (+'+pts+')','ok');}
   if(!st.obj)makeStation(st);
-  V.doorState='open';V.lever=-3;V.rev=false;V.dwell=/Rajiv Chowk|Kashmere|New Delhi|Hauz Khas|Central Sec|Botanical|Anand Vihar/.test(st.name)?18:11;
+  V.doorState='open';V.lever=-3;V.rev=false;V.dwell=BUSY.test(st.name)?18:11;
   const off=V.target===G.stations.length-1?14:4+Math.random()*7|0;
   V.pax=Math.max(0,V.pax-(V.target===G.stations.length-1?V.pax:off*3));
   for(let i=0;i<off;i++){const p=person();const door=doorU(Math.random()*18|0);place(p,st.s+door,1.8,PY);p.visible=false;st.obj.add(p);st.people.push({o:p,u:door,x:1.8,state:'off',delay:i*.35,tx:4+Math.random()*2.8});}
   if(V.target===G.stations.length-1)st.people.forEach(p=>{if(p.state==='wait')p.state='stay';});
-  tone(880,.2);tone(660,.3,'sine',.12,.2);say(st.name+'. Doors will open on the left. Please mind the gap.');
+  Snd.chime();announce('यह स्टेशन '+(HI[st.name]||st.name)+' है। दरवाज़े बाईं ओर खुलेंगे। कृपया प्लेटफ़ॉर्म और ट्रेन के बीच के अंतर का ध्यान रखें।','This station is '+st.name+'. Doors will open on the left. Please mind the gap.');
  }else if(V.doorState==='open'){
   if(V.dwell>0){flash('Holding for passengers: '+Math.ceil(V.dwell)+' s left','warn');return;}
-  V.doorState='closing';for(let i=0;i<3;i++)tone(1100,.12,'square',.07,i*.25);say('Doors are closing.');
+  V.doorState='closing';Snd.doorBeep();announce('कृपया दरवाज़ों से हटकर खड़े हों। दरवाज़े बंद हो रहे हैं।','Please stand clear of the doors. Doors are closing.',300);
  }
 }
 /* door positions measured along the platform from the station centre, train at the mark */
@@ -334,7 +457,7 @@ function closed(){
 }
 function advance(){V.target=nextStop(V.target);V.scored=false;V.signal=false;V.announced=false;
  if(!G.stations[V.target]){V.target=G.stations.length-1;V.over=true;return;}
- say('Next station is '+tgt().name);}
+ Snd.chime();sayNext();}
 function lever(d){if(!V.running||V.over)return;
  if(d>0&&V.doorState!=='closed'){flash('Power is locked while doors are open','warn');return;}
  if(d>0)V.em=false;V.lever=Math.max(-5,Math.min(4,V.lever+d));tone(300+V.lever*25,.04,'square',.04);}
@@ -353,7 +476,7 @@ function update(dt){
   if(V.target<G.stations.length-1){V.score=Math.max(0,V.score-50);flash('Station missed (-50). Continue to the next one.','bad',4);advance();d=stopS()-V.s;}
   else{V.em=true;}}
  const safe=V.signal?top:Math.min(top,Math.sqrt(2*.75*Math.max(0,d-1))+1.2);
- if($('atp').value==='1'&&!V.signal&&!V.rev&&V.v>safe*1.25+2.5&&d<300){if(!V.atpHold){V.atpHold=true;V.score=Math.max(0,V.score-20);tone(180,.6,'sawtooth',.18);}}
+ if(V.atp&&!V.signal&&!V.rev&&V.v>safe*1.25+2.5&&d<300){if(!V.atpHold){V.atpHold=true;V.score=Math.max(0,V.score-20);tone(180,.6,'sawtooth',.18);}}
  if(V.atpHold&&V.v<=safe)V.atpHold=false;
  let a=V.lever>0?V.lever*.27*(1-.45*V.v/top):V.lever*.24;
  if(V.em)a=-1.6;else if(V.atpHold)a=-1.35;
@@ -369,6 +492,7 @@ function update(dt){
  if(V.doorState==='open'){V.dwell=Math.max(0,V.dwell-dt);}
  const want=V.doorState==='open'?1:0;V.doors+=Math.sign(want-V.doors)*Math.min(Math.abs(want-V.doors),dt*.7);
  if(V.doorState==='closing'&&V.doors<=0)closed();
+ if(st.psd)for(const p of st.psd)p.lf.position.z=p.d*(.4+V.doors*.74);
  for(const p of doorParts){p.leaf.position.z=p.z+p.d*(.37+V.doors*.72);p.hole.visible=V.doors>.05;}
  if(st.obj&&V.doorState==='open'&&V.doors>.8){
   let boarding=0;
@@ -400,18 +524,28 @@ function update(dt){
  if(kmh>top*3.6+2&&w[1]!=='bad')w=['Overspeed','bad'];
  if(V.msgT>0){V.msgT-=dt;if(w[1]!=='bad')w=V.msg;}
  beepT-=dt;if(beepT<=0&&V.v>1){if(w[1]==='bad'){tone(1000,.1,'square',.1);beepT=.35;}else if(w[0]==='Begin braking now'){tone(760,.12);beepT=.9;}}
- if(!V.announced&&d<320&&d>0){V.announced=true;tone(660,.2);say('Arriving at '+tgt().name);}
- if(hum){hum.o.frequency.value=45+V.v*7;hum.g.gain.value=muted?0:Math.min(.045,V.v*.004);}
+ if(!V.announced&&d<320&&d>0&&!tgt().skip){V.announced=true;const n=tgt().name;Snd.chime();announce('हम '+(HI[n]||n)+' पहुँचने वाले हैं।','We are arriving at '+n+'.');}
+ Snd.drive(V.v,a,isDeep(V.s),V.lever<0||V.em,V.doorState==='open',V.v*dt);
+ if(tickT>0&&(tickT-=dt)<=0)$('tick').hidden=true;
  hud(w,d,safe);
 }
 const lv=$('lever');for(let i=0;i<10;i++)lv.appendChild(document.createElement('i'));
 let last={};
 function set(id,v){if(last[id]!==v){last[id]=v;$(id).textContent=v;}}
-function hud(w,d,safe){
+const prof=$('prof'),px=prof.getContext('2d');
+function isDeep(s){return lvl(s)<-13;}
+function profile(){const W=prof.width,H=prof.height,s0=V.s-160,span=1700,X=s=>(s-s0)/span*W,Y=y=>14+(-y)/20*(H-30);
+ px.clearRect(0,0,W,H);px.fillStyle='#5b4a35';px.fillRect(0,Y(-11.4),W,H);
+ px.strokeStyle=G.line.c;px.lineWidth=5;px.beginPath();for(let x=0;x<=W;x+=6){const y=Y(lvl(s0+x/W*span));x?px.lineTo(x,y):px.moveTo(x,y);}px.stroke();
+ px.font='600 17px "Barlow Semi Condensed",sans-serif';px.textAlign='center';
+ for(const t of G.stations){const x=X(t.s);if(x<-60||x>W+60)continue;const y=Y(t.y);px.fillStyle='#fff';px.beginPath();px.arc(x,y,5,0,7);px.fill();px.fillText(t.name.length>22?t.name.slice(0,21)+'…':t.name,x,y<H/2?y+22:y-10);}
+ px.fillStyle='#ffd23f';px.fillRect(X(V.s-129),Y(lvl(V.s-65))-6,X(V.s)-X(V.s-129),7);
+ const k=slope(V.s+40);set('ramp',k<-.01?'▼ Going underground':k>.01?(lvl(V.s+200)>-3?'▲ Climbing to elevated':'▲ Climbing'):isDeep(V.s)?'Underground':lvl(V.s)<-9?'At ground level':'Elevated');}
+function hud(w,d,safe){profile();
  set('warn',w[0]);$('warn').className=w[1];
  set('spd',String(Math.round(V.v*3.6)));set('safe','Safe '+Math.round(safe*3.6));
  $('spd').style.color=V.v>safe*1.08?'var(--bad)':'';
- const st=tgt();set('next',st.name);set('sub',(V.doorState!=='closed'||(V.v<.05&&Math.abs(d)<=6)?'Now at':'Next station')+(st.ug?' · Underground':' · Elevated'));
+ const st=tgt();set('next',st.name);set('sub',(V.doorState!=='closed'||(V.v<.05&&Math.abs(d)<=6)?'Now at':'Next station')+({U:' · Underground',E:' · Elevated',G:' · At ground level'})[st.L]);
  set('dist',Math.round(d)+' m');set('score',String(V.score));set('pax',String(V.pax));
  [...lv.children].forEach((e,i)=>{const n=i-5;e.className=V.em?'e':n===0?'n':(V.lever<0&&n<0&&n>=V.lever)?'b':(V.lever>0&&n>0&&n<=V.lever)?'p':'';});
  set('leverTxt',V.em?'Emergency':V.lever>0?'Power '+V.lever:V.lever<0?'Brake '+-V.lever:'Coast');
@@ -430,7 +564,7 @@ R.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.5,Ma
 function cycleCam(){V.cam=(V.cam+1)%CAMS.length;yaw=pitch=0;zoom=1;$('cam').textContent=CAMS[V.cam];}
 function orbit(pos,look){const o=pos.clone().sub(look).multiplyScalar(zoom);o.applyAxisAngle(new T.Vector3(0,1,0),-yaw);o.y+=pitch*o.length()*.7;camera.position.copy(look).add(o);camera.lookAt(look);}
 function cameraStep(){
- const s=V.s,u=isUG(s-20);let pos,look;
+ const s=V.s,u=isDeep(s-20)||(V.cam===1&&isDeep(s-145));let pos,look;
  cars.forEach((c,i)=>place(c,s-11-i*PITCH));place(cab,s-.6);
  const cm=V.cam;cab.visible=cm===0;cars[0].visible=cm!==0;
  if(cm===0){pos=vec(s-.9,0,3.2);const a=vec(s+39,0,2.2).sub(pos);a.applyAxisAngle(new T.Vector3(0,1,0),-yaw);camera.position.copy(pos);camera.lookAt(pos.clone().add(a).add(new T.Vector3(0,-pitch*30,0)));}
@@ -440,10 +574,10 @@ function cameraStep(){
  else if(cm===4){const st=tgt();const near=Math.abs(st.s-s)<220?st:G.stations.reduce((a,b)=>Math.abs(b.s-s)<Math.abs(a.s-s)?b:a);orbit(vec(near.s+60,6.4,4.4),vec(near.s+6,.5,2));}
  else if(cm===5){orbit(u?vec(s+22,-2.8,3.2):vec(s+24,-9,4.5),vec(s-8,0,2.4));}
  else{pos=vec(s-45,u?2.4:1.7,3.2);camera.position.copy(pos);const a=vec(s-25,9,2.4).sub(pos);a.applyAxisAngle(new T.Vector3(0,1,0),-yaw);camera.lookAt(pos.clone().add(a).add(new T.Vector3(0,-pitch*20,0)));}
- const camU=u;
- if(!scene.fog)scene.fog=new T.Fog(0,100,700);scene.fog.color.set(camU?0x07090d:sky.hor).convertSRGBToLinear();
+ const dark=Math.max(0,Math.min(1,(-8.5-camera.position.y)/3));const camU=dark>.5;
+ if(!scene.fog)scene.fog=new T.Fog(0,100,700);scene.fog.color.set(sky.hor).lerp(new T.Color(0x07090d),dark).convertSRGBToLinear();
  dome.visible=!camU;dome.position.copy(camera.position);R.setClearColor(scene.fog.color);scene.fog.near=camU?30:140;scene.fog.far=camU?260:(cm===3?1100:620);
- sun.intensity=camU?0:sky.sun;hemi.intensity=camU?.55:sky.hemi;
+ sun.intensity=sky.sun*(1-dark);hemi.intensity=sky.hemi+(.55-sky.hemi)*dark;
  headlamp.position.copy(vec(s+8,0,3));headlamp.intensity=camU||sky===SKY.night?1.1:0;
  cabin.position.copy(vec(s-30,4,4.5));cabin.intensity=camU?.9:0;
  sun.position.copy(vec(s-30,30,70));sun.target.position.copy(vec(s-30,0,0));
@@ -459,26 +593,62 @@ addEventListener('keydown',e=>{if(!$('menu').hidden||e.target.tagName==='SELECT'
  if(['arrowup','arrowdown',' '].includes(k))e.preventDefault();if(e.repeat)return;
  if(k==='arrowup'||k==='w')lever(1);else if(k==='arrowdown'||k==='s')lever(-1);else if(k==='n'){V.lever=0;V.em=false;}
  else if(k===' ')emergency();else if(k==='d')doorPress();else if(k==='r')toggleRev();else if(k==='c')cycleCam();else if(k==='h')horn();});
-function horn(){audio();tone(311,.8,'sawtooth',.14);tone(370,.8,'sawtooth',.14);}
+function horn(){audio();Snd.horn();}
 const on=(id,f)=>$(id).addEventListener('click',e=>{e.currentTarget.blur();f();});
 on('up',()=>lever(1));on('dn',()=>lever(-1));on('coast',()=>{if(V.running){V.lever=0;V.em=false;}});on('em',emergency);on('door',doorPress);on('rev',toggleRev);
-on('cam',cycleCam);on('horn',horn);on('snd',()=>{muted=!muted;$('snd').textContent=muted?'Sound off':'Sound on';if(muted&&window.speechSynthesis)speechSynthesis.cancel();});
-on('quit',()=>{V.running=false;$('menu').hidden=false;if(hum)hum.g.gain.value=0;});
-on('go',start);
-/* menu */
-let sel=1;
-function fill(){const l=LINES[sel],d=+$('dir').value||1;
- [...$('lines').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===sel));
- const names=d>0?l.st:l.st.slice().reverse();
- $('start').replaceChildren(...names.slice(0,-1).filter(n=>n!==l.skip).map((n,i)=>new Option(n,n)).filter((o,i,a)=>a.findIndex(q=>q.value===o.value)===i));}
-function pick(i){sel=i;const l=LINES[i],a=l.st[0],z=l.st[l.st.length-1];
- $('dir').replaceChildren(new Option(a===z?'Loop, via Azadpur first':'Towards '+z,1),new Option(a===z?'Loop, via Burari first':'Towards '+a,-1));fill();}
-LINES.forEach((l,i)=>{const b=document.createElement('button');b.style.setProperty('--c',l.c);b.textContent=l.name;const s=document.createElement('span');
- s.textContent=l.st[0]===l.st[l.st.length-1]?(l.st.length-1)+' stations, full loop':l.st[0]+' – '+l.st[l.st.length-1]+' · '+l.st.length;b.appendChild(s);b.onclick=()=>pick(i);$('lines').appendChild(b);});
-$('dir').onchange=fill;pick(1);
+on('cam',cycleCam);on('horn',horn);on('snd',()=>{Snd.mute(!Snd.muted);$('snd').textContent=Snd.muted?'Sound off':'Sound on';});
+on('quit',()=>{V.running=false;$('menu').hidden=false;$('tick').hidden=true;Snd.quiet();});
+
 /* backdrop behind the menu */
-G=buildRoute(LINES[1],1,LINES[1].st[0]);V.s=G.stations[0].s+66;for(let i=0;i<10;i++)stream(V.s);
-window.__m={V,get G(){return G},update,stream,start,doorPress,lever};
+G=buildRoute(LINES[1],1,'Vidhan Sabha');V.s=G.stations[0].s+66;for(let i=0;i<10;i++)stream(V.s);
+window.startGame=start;
+window.__m={lvl,V,get G(){return G},update,stream,start,doorPress,lever};
+})();
+</script>
+<script>
+(()=>{
+const $=id=>document.getElementById(id), C=window.choice={line:1,dir:1,start:'',sky:'day',atp:true};
+const el=(tag,props={})=>Object.assign(document.createElement(tag),props);
+/* intro */
+LINES.filter((l,i)=>[0,1,2,4,6,7,9,11,12].includes(i)).forEach((l,i)=>{const d=el('i');d.style.setProperty('--c',l.c);d.style.setProperty('--d',(.6+i*.33)+'s');$('load').appendChild(d);});
+const enter=()=>{if($('intro').hidden)return;$('intro').hidden=true;$('intro').style.display='none';$('menu').hidden=false;Snd.init();Snd.chime();drawMap();};
+$('intro').addEventListener('click',enter);$('menu').hidden=true;
+/* route map: height shows elevated, ground level or underground */
+const NS='http://www.w3.org/2000/svg', Y={E:36,G:82,U:128};
+function sv(tag,at,parent){const e=document.createElementNS(NS,tag);for(const k in at)e.setAttribute(k,at[k]);if(parent)parent.appendChild(e);return e;}
+function order(){const l=LINES[C.line],st=l.st.slice(),lv=l.lv.split('');if(C.dir<0){st.reverse();lv.reverse();}return{l,st,lv};}
+function drawMap(){const{l,st,lv}=order(),gap=62,W=st.length*gap+110,svg=sv('svg',{width:W,height:262,viewBox:`0 0 ${W} 262`});
+ if(!C.start||!st.slice(0,-1).includes(C.start))C.start=st[0];
+ sv('rect',{x:0,y:Y.G+6,width:W,height:74,fill:'#4a3b2a',opacity:.55},svg);
+ const t=(x,y,s,a={})=>{const e=sv('text',Object.assign({x,y,fill:'#94a6c4','font-size':11},a),svg);e.textContent=s;return e;};
+ t(4,Y.E-14,'ELEVATED');t(4,Y.U+22,'UNDERGROUND');
+ let d='';st.forEach((n,i)=>{const x=40+i*gap,y=Y[lv[i]];d+=i?`C${x-gap/2} ${Y[lv[i-1]]} ${x-gap/2} ${y} ${x} ${y}`:`M${x} ${y}`;});
+ sv('path',{d,fill:'none',stroke:l.c,'stroke-width':7,'stroke-linecap':'round'},svg);
+ const first=st.indexOf(C.start);
+ st.forEach((n,i)=>{const x=40+i*gap,y=Y[lv[i]],last=i===st.length-1,g=sv('g',{},svg),sel=i===first;
+  const inter=LINES.some(o=>o.name.split(' (')[0]!==l.name.split(' (')[0]&&o.st.includes(n));
+  sv('rect',{x:x-gap/2,y:0,width:gap,height:262,fill:'transparent'},g);
+  sv('circle',{cx:x,cy:y,r:sel?13:inter?9:7,fill:sel?'#ffd23f':'#fff',stroke:inter?'#0b1220':l.c,'stroke-width':3},g);
+  const tx=sv('text',{x:0,y:0,fill:sel?'#ffd23f':'#eef3fb','font-size':12,'font-weight':sel?700:500,transform:`translate(${x-4} 158) rotate(48)`},g);tx.textContent=n.length>22?n.slice(0,21)+'…':n;sv('title',{},g).textContent=n+' · '+(HI[n]||'')+' · '+({E:'elevated',G:'at ground level',U:'underground'})[lv[i]];
+  if(!last&&n!==l.skip){g.setAttribute('tabindex',0);g.setAttribute('role','button');const choose=()=>{C.start=n;const sc=$('map').scrollLeft;drawMap();$('map').scrollLeft=sc;Snd.init();Snd.tone(880,.08);};g.addEventListener('click',choose);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose();}});}
+ });
+ $('map').replaceChildren(svg);
+ const c=k=>lv.filter(v=>v===k).length, loop=st[0]===st[st.length-1];
+ $('cname').textContent=l.name+(loop?' · loop':' → '+st[st.length-1]);
+ $('cinfo').textContent=`Start: ${C.start} · ${c('E')} elevated, ${c('U')} underground${c('G')?', '+c('G')+' at ground level':''}`;}
+LINES.forEach((l,i)=>{const b=el('button');b.style.setProperty('--c',l.c);b.append(el('i'),l.name);b.onclick=()=>{C.line=i;C.dir=1;C.start='';mark();drawMap();$('map').scrollLeft=0;Snd.init();Snd.tone(660,.08);};$('lines').appendChild(b);});
+const mark=()=>[...$('lines').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===C.line));
+$('flip').onclick=()=>{C.dir*=-1;C.start='';drawMap();$('map').scrollLeft=0;};
+function seg(title,opts,get,set){const w=el('div'),s=el('div',{className:'seg'});w.append(el('label',{textContent:title}),s);
+ opts.forEach(([v,n])=>{const b=el('button',{textContent:n});b.onclick=()=>{set(v);[...s.children].forEach((q,i)=>q.setAttribute('aria-pressed',opts[i][0]===v));};b.setAttribute('aria-pressed',get()===v);s.appendChild(b);});$('opts').appendChild(w);}
+seg('Announcement language',[['both','Hindi + English'],['hi','Hindi'],['en','English']],()=>Snd.cfg.lang,v=>Snd.cfg.lang=v);
+seg('Announcer voice',[['mix','Male + female'],['f','Female'],['m','Male']],()=>Snd.cfg.voice,v=>Snd.cfg.voice=v);
+seg('Sky',[['day','Day'],['eve','Evening'],['night','Night']],()=>C.sky,v=>C.sky=v);
+seg('Braking help',[[true,'On'],[false,'Off']],()=>C.atp,v=>C.atp=v);
+$('test').onclick=()=>{Snd.init();Snd.chime();Snd.announce('अगला स्टेशन राजीव चौक है। दरवाज़े बाईं ओर खुलेंगे।','The next station is Rajiv Chowk. Doors will open on the left.');
+ const v=window.speechSynthesis?speechSynthesis.getVoices():[];$('vnote').textContent=!v.length?'No speech voices found on this device. Announcements will show as text.':v.some(x=>x.lang.startsWith('hi'))?'':'No Hindi voice on this device. Add one in your system settings, or use Chrome.';};
+$('go').onclick=()=>{$('menu').hidden=true;window.startGame();};
+mark();drawMap();
 })();
 </script>
 
